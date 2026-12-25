@@ -1,0 +1,23 @@
+spring:
+  application.name: koperasi-ledger
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5450/koperasi}
+    username: ${DATABASE_USER:koperasi}
+    password: ${DATABASE_PASSWORD:koperasi}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  mvc.problemdetails.enabled: true
+server:
+  port: 8090
+  shutdown: graceful
+  servlet.session:
+    timeout: 2h
+    cookie:
+      http-only: true
+      same-site: lax
+      # Turn on when the site is served over HTTPS.
+      secure: ${SECURE_COOKIES:false}
+management.endpoints.web.exposure.include: health
+app:
+  demo-data: ${DEMO_DATA:false}
