@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Green-bar ledger paper, dot-matrix numbers, and rubber-stamp ink. */
+@theme {
+  --color-ink: #10261f;
+  --color-muted: #4b635a;
+  --color-green: #0b4f3f;
+  --color-green-dark: #07382d;
+  --color-bar: #e3f1e7;
+  --color-line: #c3d8ca;
+  --color-paper: #f7faf8;
+  --color-stamp: #b81d4c;
+  --color-stamp-soft: #fbe7ed;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1 { @apply text-3xl font-semibold tracking-tight text-balance; }
+  h2 { @apply text-xl font-semibold text-balance; }
+  button, select, summary { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-stamp); outline-offset: 2px; }
+  .on-green :focus-visible { outline-color: white; }
+  fieldset { min-width: 0; }
+}
+
+@utility sheet { @apply border border-line bg-white; }
+@utility button {
+  @apply inline-flex min-h-11 items-center justify-center bg-green px-5 py-2 font-semibold text-white hover:bg-green-dark disabled:opacity-60;
+}
+@utility button-quiet {
+  @apply inline-flex min-h-11 items-center justify-center border border-green/60 bg-white px-4 py-2 font-semibold text-green-dark hover:bg-bar disabled:opacity-60;
+}
+@utility button-stamp {
+  @apply inline-flex min-h-11 items-center justify-center bg-stamp px-5 py-2 font-semibold text-white hover:bg-[#8f1239] disabled:opacity-60;
+}
+@utility field { @apply block min-h-11 w-full border border-muted bg-white px-3 py-2 text-base; }
+@utility label { @apply grid gap-1 font-medium; }
+
+/* Striped like continuous ledger paper. */
+@utility ledger {
+  @apply w-full border-collapse text-left;
+  & th, & td { @apply px-3 py-2.5 align-top; }
+  & thead th { @apply border-b-2 border-green text-sm font-semibold; }
+  & tbody tr:nth-child(odd) { @apply bg-bar; }
+  & tfoot td, & tfoot th { @apply border-t-4 border-double border-green font-semibold; }
+}
+@utility num { @apply text-right font-mono whitespace-nowrap tabular-nums; }
