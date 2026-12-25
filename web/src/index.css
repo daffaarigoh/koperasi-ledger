@@ -1,50 +1,95 @@
 @import "tailwindcss";
 
-/* Green-bar ledger paper, dot-matrix numbers, and rubber-stamp ink. */
+/* An engraved banknote and its passbook: plum ink on blush paper, and a violet office stamp. */
 @theme {
-  --color-ink: #10261f;
-  --color-muted: #4b635a;
-  --color-green: #0b4f3f;
-  --color-green-dark: #07382d;
-  --color-bar: #e3f1e7;
-  --color-line: #c3d8ca;
-  --color-paper: #f7faf8;
-  --color-stamp: #b81d4c;
-  --color-stamp-soft: #fbe7ed;
+  --color-ink: #2a1126;
+  --color-muted: #6b4f65;
+  --color-plum: #4a1942;
+  --color-plum-dark: #310e2c;
+  --color-rose: #f2c9dc;
+  --color-bar: #f4eaf0;
+  --color-line: #dcc6d4;
+  --color-paper: #f9f3f6;
+  --color-stamp: #3f37a8;
+  --color-stamp-soft: #ebeafa;
+  --color-late: #b3261e;
+  --color-late-soft: #fdeceb;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Bodoni Moda Variable", "Bodoni MT", Didot, serif;
 }
 
 @layer base {
   body { @apply bg-paper font-sans text-ink antialiased; }
-  h1 { @apply text-3xl font-semibold tracking-tight text-balance; }
-  h2 { @apply text-xl font-semibold text-balance; }
+  /* Bodoni's thinnest lines disappear on a screen, so headings use the drawing meant for smaller text. */
+  h1, h2, .font-display { font-variation-settings: "opsz" 14; }
+  h1 { @apply font-display text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl; }
+  h2 { @apply font-display text-2xl font-semibold text-balance; }
   button, select, summary { cursor: pointer; }
   :disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--color-stamp); outline-offset: 2px; }
-  .on-green :focus-visible { outline-color: white; }
+  .on-plum :focus-visible { outline-color: white; }
   fieldset { min-width: 0; }
+  ::selection { background: var(--color-rose); color: var(--color-ink); }
 }
 
 @utility sheet { @apply border border-line bg-white; }
 @utility button {
-  @apply inline-flex min-h-11 items-center justify-center bg-green px-5 py-2 font-semibold text-white hover:bg-green-dark disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center rounded-[3px] bg-plum px-5 py-2 font-semibold text-white transition-[background-color,translate] hover:bg-plum-dark active:translate-y-px disabled:opacity-60;
 }
 @utility button-quiet {
-  @apply inline-flex min-h-11 items-center justify-center border border-green/60 bg-white px-4 py-2 font-semibold text-green-dark hover:bg-bar disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center rounded-[3px] border border-plum/60 bg-white px-4 py-2 font-semibold text-plum transition-[background-color,translate] hover:bg-bar active:translate-y-px disabled:opacity-60;
 }
 @utility button-stamp {
-  @apply inline-flex min-h-11 items-center justify-center bg-stamp px-5 py-2 font-semibold text-white hover:bg-[#8f1239] disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center rounded-[3px] bg-stamp px-5 py-2 font-semibold text-white transition-[background-color,translate] hover:bg-[#2c267d] active:translate-y-px disabled:opacity-60;
 }
-@utility field { @apply block min-h-11 w-full border border-muted bg-white px-3 py-2 text-base; }
+@utility field { @apply block min-h-11 w-full rounded-[3px] border border-muted bg-white px-3 py-2 text-base; }
 @utility label { @apply grid gap-1 font-medium; }
+@utility link { @apply font-semibold text-plum underline decoration-plum/40 underline-offset-4 hover:decoration-plum; }
 
-/* Striped like continuous ledger paper. */
+/* Passbook pages: thin rules, and a double line under the total. */
 @utility ledger {
   @apply w-full border-collapse text-left;
   & th, & td { @apply px-3 py-2.5 align-top; }
-  & thead th { @apply border-b-2 border-green text-sm font-semibold; }
-  & tbody tr:nth-child(odd) { @apply bg-bar; }
-  & tfoot td, & tfoot th { @apply border-t-4 border-double border-green font-semibold; }
+  & thead th { @apply border-b-2 border-plum text-sm font-semibold; }
+  & tbody tr { @apply border-b border-line; }
+  & tbody tr:hover { @apply bg-bar; }
+  & tfoot td, & tfoot th { @apply border-t-4 border-double border-plum font-semibold; }
 }
 @utility num { @apply text-right font-mono whitespace-nowrap tabular-nums; }
+
+/* Each row appears the way a passbook printer writes it: from left to right, one line after another. */
+@keyframes print-line { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes stamp-down {
+  0% { opacity: 0; scale: 2.1; filter: blur(3px); }
+  55% { opacity: 1; scale: .94; filter: none; }
+  75% { scale: 1.03; }
+  100% { scale: 1; }
+}
+@keyframes engrave { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes turn { to { rotate: 360deg; } }
+@keyframes drift { to { translate: -50% 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .print > * {
+    animation: print-line .38s steps(18) backwards;
+    animation-delay: calc(min(var(--row, 12), 12) * 55ms);
+  }
+  .print > :nth-child(1) { --row: 0; } .print > :nth-child(2) { --row: 1; } .print > :nth-child(3) { --row: 2; }
+  .print > :nth-child(4) { --row: 3; } .print > :nth-child(5) { --row: 4; } .print > :nth-child(6) { --row: 5; }
+  .print > :nth-child(7) { --row: 6; } .print > :nth-child(8) { --row: 7; } .print > :nth-child(9) { --row: 8; }
+  .print > :nth-child(10) { --row: 9; } .print > :nth-child(11) { --row: 10; } .print > :nth-child(12) { --row: 11; }
+
+  .stamped { animation: stamp-down .5s cubic-bezier(.3, .7, .3, 1) backwards; animation-delay: calc(var(--row, 0) * 160ms + 150ms); }
+  .engraved path { stroke-dasharray: 1; animation: engrave 1.5s cubic-bezier(.5, 0, .2, 1) backwards; }
+  .turning { transform-box: fill-box; transform-origin: center; animation: turn 160s linear infinite; }
+  .turning-back { transform-box: fill-box; transform-origin: center; animation: turn 220s linear infinite reverse; }
+  .drifting { animation: drift 60s linear infinite; }
+}
+
+/* The foil strip of a banknote. Its colours move with the pointer. */
+.foil {
+  background: linear-gradient(calc(100deg + var(--tilt, 0) * 50deg), #f2c9dc, #b9b4f5 28%, #a8e0dd 48%, #f7e3a6 66%, #f2c9dc 88%);
+  background-size: 100% 260%;
+  background-position: 0 calc(50% + var(--tilt, 0) * 90%);
+}

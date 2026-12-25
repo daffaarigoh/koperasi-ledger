@@ -1,22 +1,37 @@
-import { useState } from "react";
+import { useState, type PointerEvent } from "react";
 import { Link } from "react-router";
 import type { MemberView } from "../lib/api";
-import { day, rupiah, signed, today } from "../lib/format";
+import { day, signed, today } from "../lib/format";
+import { Rosette } from "./guilloche";
+import { Money } from "./money";
 import { Empty, Status } from "./ui";
 
-export function Balances({ balances }: { balances: MemberView["balances"] }) {
+function tilt(event: PointerEvent<HTMLElement>) {
+  const box = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty("--tilt", String(((event.clientX - box.left) / box.width - .5) * 2));
+}
+
+/** The savings of one member, printed like a banknote with their member number as the serial number. */
+export function Balances({ view }: { view: MemberView }) {
+  const { balances, member } = view;
   const total = balances.principal + balances.mandatory + balances.voluntary;
   return (
-    <section aria-label="Saldo simpanan" className="on-green grid bg-green text-white sm:grid-cols-[1.4fr_1fr]">
-      <div className="p-5 sm:p-7">
-        <p>Total simpanan</p>
-        <p className="mt-1 font-mono text-3xl font-semibold tabular-nums sm:text-4xl">{rupiah(total)}</p>
+    <section aria-label="Saldo simpanan" onPointerMove={tilt} className="relative overflow-hidden rounded-md border-[6px] border-double border-plum/70 bg-[#f7dfe9]">
+      <Rosette className="absolute top-1/2 -right-24 w-[26rem] -translate-y-1/2 text-plum/20 sm:right-4 sm:text-plum/45 sm:w-[30rem]" />
+      <div aria-hidden="true" className="foil absolute inset-y-0 left-[4.5%] w-2.5 sm:left-[3.5%] sm:w-4" />
+      <div className="relative py-5 pr-4 pl-[12%] sm:py-8 sm:pr-8 sm:pl-[10%]">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+          <p className="font-medium">Total simpanan</p>
+          <p className="bg-[#f7dfe9] px-1.5 font-mono font-semibold text-late">{member.number}</p>
+        </div>
+        <p className="mt-1 w-fit bg-[#f7dfe9]/80 font-display text-[clamp(2.4rem,9vw,5.25rem)] leading-none font-semibold text-plum"><Money value={total} /></p>
+        <p className="mt-1 w-fit bg-[#f7dfe9]/80 text-lg">{member.name}</p>
+        <dl className="mt-5 grid w-full max-w-xl grid-cols-3 gap-3 border-t border-plum/50 bg-[#f7dfe9]/85 pt-3 sm:mt-8">
+          {([["Pokok", balances.principal], ["Wajib", balances.mandatory], ["Sukarela", balances.voluntary]] as const).map(([name, value]) => (
+            <div key={name}><dt className="text-sm">{name}</dt><dd className="font-mono text-sm font-semibold whitespace-nowrap sm:text-lg"><Money value={value} /></dd></div>
+          ))}
+        </dl>
       </div>
-      <dl className="grid content-center gap-2 bg-green-dark p-5 sm:p-7">
-        {([["Pokok", balances.principal], ["Wajib", balances.mandatory], ["Sukarela", balances.voluntary]] as const).map(([name, value]) => (
-          <div key={name} className="flex justify-between gap-4"><dt>{name}</dt><dd className="font-mono tabular-nums">{rupiah(value)}</dd></div>
-        ))}
-      </dl>
     </section>
   );
 }
@@ -24,16 +39,17 @@ export function Balances({ balances }: { balances: MemberView["balances"] }) {
 export function LoanList({ loans, empty, showMember = false }: { loans: MemberView["loans"]; empty: string; showMember?: boolean }) {
   if (loans.length === 0) return <Empty>{empty}</Empty>;
   return (
-    <ul className="sheet">
+    <ul className="print sheet divide-y divide-line">
       {loans.map(loan => (
-        <li key={loan.id} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 odd:bg-bar hover:bg-line/60">
+        <li key={loan.id} className="group relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-3.5 hover:bg-bar sm:grid-cols-[1fr_9rem_12rem]">
           <div>
-            <Link to={`/pinjaman/${loan.id}`} className="font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline">
+            <Link to={`/pinjaman/${loan.id}`} className="font-semibold underline-offset-4 after:absolute after:inset-0 group-hover:underline">
               {showMember ? loan.memberName : `Pinjaman #${loan.id}`}
             </Link>
             <p className="text-sm text-muted">{showMember && `#${loan.id}, `}diajukan {day(loan.submittedOn)}, {loan.months} bulan</p>
           </div>
-          <div className="flex items-center gap-4"><span className="num font-medium">{rupiah(loan.amount)}</span><Status value={loan.status} /></div>
+          <Money value={loan.amount} className="text-right font-mono font-semibold" />
+          <div className="col-span-2 sm:col-span-1 sm:text-right"><Status value={loan.status} /></div>
         </li>
       ))}
     </ul>
@@ -46,7 +62,7 @@ export function Movements({ movements }: { movements: MemberView["movements"] })
     <div className="sheet overflow-x-auto">
       <table className="ledger">
         <thead><tr><th>Transaksi</th><th className="text-right">Simpanan</th><th className="text-right">Pinjaman</th></tr></thead>
-        <tbody>
+        <tbody className="print">
           {movements.map(item => (
             <tr key={item.entryId}>
               <td>{item.description}<span className="block text-sm text-muted">{day(item.date)}</span></td>

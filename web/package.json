@@ -11,12 +11,15 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test app",
+    "test:setup": "playwright test setup --project=desktop",
     "api-types": "npx --yes openapi-typescript@7.13.0 openapi.json -o src/lib/api-types.ts"
   },
   "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@number-flow/react": "^0.6.2",
     "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

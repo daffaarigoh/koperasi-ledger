@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { useUser } from "../components/session";
 import { Dialog, Loaded, Page, Problem, Status } from "../components/ui";
@@ -33,7 +33,7 @@ export function LoanPage() {
         return (
           <div className="grid grid-cols-1 gap-8">
             <dl className="sheet grid gap-x-8 gap-y-3 p-5 sm:grid-cols-2">
-              <Fact name="Peminjam">{user.role === "MEMBER" ? view.loan.memberName : <Link to={`/anggota/${view.loan.memberId}`} className="text-green underline">{view.loan.memberName}, {view.loan.memberNumber}</Link>}</Fact>
+              <Fact name="Peminjam">{user.role === "MEMBER" ? view.loan.memberName : <Link to={`/anggota/${view.loan.memberId}`} className="link">{view.loan.memberName}, {view.loan.memberNumber}</Link>}</Fact>
               <Fact name="Jumlah"><span className="font-mono text-xl font-semibold">{rupiah(view.loan.amount)}</span></Fact>
               <Fact name="Lama dan bunga">{view.loan.months} bulan, {methods[view.loan.method].toLowerCase()} {percent(view.rateBp)} per bulan</Fact>
               <Fact name="Keperluan">{view.purpose}</Fact>
@@ -41,22 +41,22 @@ export function LoanPage() {
 
             <section>
               <h2 className="mb-3">Tanda tangan</h2>
-              <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Stamp title="Diajukan" step={view.submitted} />
-                <Stamp title="Diperiksa" step={view.checked} />
-                {view.rejected ? <Stamp title="Ditolak" step={view.rejected} /> : <>
-                  <Stamp title="Disetujui" step={view.approved} />
-                  <Stamp title="Dicairkan" step={view.disbursed} />
+              <ol className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Stamp row={0} title="Diajukan" step={view.submitted} />
+                <Stamp row={1} title="Diperiksa" step={view.checked} />
+                {view.rejected ? <Stamp row={2} title="Ditolak" step={view.rejected} /> : <>
+                  <Stamp row={2} title="Disetujui" step={view.approved} />
+                  <Stamp row={3} title="Dicairkan" step={view.disbursed} />
                 </>}
               </ol>
             </section>
 
             {actions.length > 0 && (
-              <div className="flex flex-wrap gap-3 border-l-4 border-stamp bg-white p-4">
+              <div className="flex flex-wrap gap-3 rounded-[3px] bg-stamp-soft p-4">
                 {actions.map(action => <button key={action} type="button" className={action === "reject" ? "button-quiet" : "button-stamp"} onClick={() => setOpen(action)}>{labels[action]}</button>)}
               </div>
             )}
-            {view.own && user.role !== "MEMBER" && <p className="border-l-4 border-stamp bg-white p-4 font-medium">Ini pinjamanmu sendiri, jadi orang lain yang harus memprosesnya.</p>}
+            {view.own && user.role !== "MEMBER" && <p className="rounded-[3px] bg-stamp-soft p-4 font-medium">Ini pinjamanmu sendiri, jadi orang lain yang harus memprosesnya.</p>}
 
             {view.installments.length > 0 && (
               <section>
@@ -64,11 +64,11 @@ export function LoanPage() {
                 <div className="sheet overflow-x-auto">
                   <table className="ledger">
                     <thead><tr><th>Jatuh tempo</th><th className="text-right">Pokok</th><th className="text-right">Bunga</th><th className="text-right">Denda</th><th className="text-right">Total</th><th>Status</th></tr></thead>
-                    <tbody>{view.installments.map(item => (
+                    <tbody className="print">{view.installments.map(item => (
                       <tr key={item.number}>
                         <td className="whitespace-nowrap">{day(item.dueOn)}</td><td className="num">{amount(item.principal)}</td><td className="num">{amount(item.interest)}</td>
                         <td className="num">{item.penalty ? amount(item.penalty) : ""}</td><td className="num font-medium">{amount(item.total)}</td>
-                        <td className="whitespace-nowrap">{item.paidOn ? `Dibayar ${day(item.paidOn)}` : item.daysLate > 0 ? <strong className="text-stamp">Telat {item.daysLate} hari</strong> : "Belum"}</td>
+                        <td className="whitespace-nowrap">{item.paidOn ? `Dibayar ${day(item.paidOn)}` : item.daysLate > 0 ? <strong className="text-late">Telat {item.daysLate} hari</strong> : "Belum"}</td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -85,14 +85,17 @@ export function LoanPage() {
 
 const Fact = ({ name, children }: { name: string; children: React.ReactNode }) => <div><dt className="text-sm text-muted">{name}</dt><dd className="font-medium">{children}</dd></div>;
 
-function Stamp({ title, step }: { title: string; step: LoanView["checked"] }) {
-  if (!step) return <li className="grid min-h-28 place-content-center border-2 border-dashed border-line p-3 text-center text-muted">Belum {title.toLowerCase()}</li>;
+/** An empty box on the form until somebody signs. Then their stamp comes down on it. */
+function Stamp({ title, step, row }: { title: string; step: LoanView["checked"]; row: number }) {
+  if (!step) return <li className="grid min-h-36 place-content-center border border-dashed border-muted/60 p-3 text-center text-muted">Belum {title.toLowerCase()}</li>;
   return (
-    <li className="min-h-28 border-[3px] border-stamp bg-white p-3 text-stamp odd:-rotate-1 even:rotate-1">
-      <p className="text-lg font-bold">{title}</p>
-      <p className="font-semibold">{step.by}</p>
-      <p className="font-mono text-sm">{day(step.on)}</p>
-      {step.note && <p className="mt-1 text-sm text-ink">{step.note}</p>}
+    <li className="grid min-h-36 content-start gap-2 border border-line bg-white p-3">
+      <div style={{ "--row": row, rotate: `${[-4, 3, -2, 4][row]}deg` } as CSSProperties} className={`stamped mx-auto mt-1 w-fit rounded-xl border-[3px] px-4 py-1.5 text-center outline-1 -outline-offset-[7px] ${title === "Ditolak" ? "border-late text-late outline-late/50" : "border-stamp text-stamp outline-stamp/50"}`}>
+        <p className="font-display text-xl font-bold">{title}</p>
+        <p className="font-mono text-xs font-semibold">{day(step.on)}</p>
+      </div>
+      <p className="text-center font-semibold">{step.by}</p>
+      {step.note && <p className="text-sm text-muted">{step.note}</p>}
     </li>
   );
 }

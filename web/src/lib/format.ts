@@ -20,6 +20,7 @@ export function today(months = 0) {
 }
 
 export const percent = (basisPoints: number) => `${number.format(basisPoints / 100)}%`;
+export const roleNames = { MEMBER: "Anggota", OFFICER: "Petugas", MANAGER: "Manajer", AUDITOR: "Auditor" } as const;
 export const methods = { FLAT: "Flat", DECLINING: "Menurun" } as const;
 export const kinds = {
   OPENING: "Modal", DEPOSIT: "Setoran", WITHDRAWAL: "Penarikan", DISBURSEMENT: "Pencairan", INSTALLMENT: "Angsuran", REVERSAL: "Pembalik",

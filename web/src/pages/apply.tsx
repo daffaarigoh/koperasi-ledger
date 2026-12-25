@@ -41,8 +41,8 @@ export function ApplyPage() {
           <fieldset className="grid gap-2">
             <legend className="mb-1 font-medium">Jenis bunga</legend>
             {([["FLAT", "Flat, 1% per bulan", "Dihitung dari pinjaman awal. Angsuran tetap sama."], ["DECLINING", "Menurun, 1,5% per bulan", "Dihitung dari sisa pinjaman. Angsuran makin kecil."]] as const).map(([key, name, note]) => (
-              <label key={key} className="flex gap-3 border border-line p-3 has-checked:border-green has-checked:bg-bar">
-                <input type="radio" name="method" checked={method === key} onChange={() => setMethod(key)} className="mt-1 size-4 accent-green" />
+              <label key={key} className="flex gap-3 border border-line p-3 has-checked:border-plum has-checked:bg-bar">
+                <input type="radio" name="method" checked={method === key} onChange={() => setMethod(key)} className="mt-1 size-4 accent-plum" />
                 <span><span className="font-medium">{name}</span><span className="block text-sm text-muted">{note}</span></span>
               </label>
             ))}
@@ -57,7 +57,7 @@ export function ApplyPage() {
             <div className="sheet overflow-x-auto">
               <table className="ledger">
                 <thead><tr><th>Jatuh tempo</th><th className="text-right">Pokok</th><th className="text-right">Bunga</th><th className="text-right">Angsuran</th></tr></thead>
-                <tbody>{data.rows.map(row => (
+                <tbody className="print">{data.rows.map(row => (
                   <tr key={row.number}><td>{day(row.dueOn)}</td><td className="num">{amount(row.principal)}</td><td className="num">{amount(row.interest)}</td><td className="num font-medium">{amount(row.principal + row.interest)}</td></tr>
                 ))}</tbody>
                 <tfoot><tr><th scope="row">Total</th><td className="num">{amount(data.total - data.totalInterest)}</td><td className="num">{amount(data.totalInterest)}</td><td className="num">{amount(data.total)}</td></tr></tfoot>

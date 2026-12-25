@@ -23,9 +23,9 @@ export function MemberPage() {
     )}>
       <Loaded query={query}>{data => (
         <div className="grid grid-cols-1 gap-8">
-          {saved && <p role="status" className="border-l-4 border-green bg-white p-4 font-medium">{saved}</p>}
-          {own && <p className="border-l-4 border-stamp bg-white p-4 font-medium">Ini akunmu sendiri, jadi petugas lain yang harus mencatat transaksinya.</p>}
-          <Balances balances={data.balances} />
+          {saved && <p role="status" className="rounded-[3px] bg-bar p-4 font-medium">{saved}</p>}
+          {own && <p className="rounded-[3px] bg-stamp-soft p-4 font-medium">Ini akunmu sendiri, jadi petugas lain yang harus mencatat transaksinya.</p>}
+          <Balances view={data} />
           <section><h2 className="mb-3">Pinjaman</h2><LoanList loans={data.loans} empty="Anggota ini tidak punya pinjaman." /></section>
           <section><h2 className="mb-3">Transaksi terakhir</h2><Movements movements={data.movements} /></section>
           <section><h2 className="mb-3">Rekening koran</h2><StatementForm path={`/members/${data.member.id}/statement.pdf`} /></section>

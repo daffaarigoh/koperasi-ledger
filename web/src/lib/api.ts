@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
+import { useNavigate } from "react-router";
 import type { components } from "./api-types";
 
 type Schemas = components["schemas"];
 export type User = Schemas["UserView"];
+export type SetupState = Schemas["SetupState"];
+export type AccountRow = Schemas["AccountRow"];
+export type NewAccount = Schemas["NewAccount"];
 export type Role = User["role"];
 export type LoanRow = Schemas["LoanRow"];
 export type LoanView = Schemas["LoanView"];
@@ -62,6 +66,21 @@ export function useSend<T, B extends object = object>(path: string) {
     onSuccess: () => {
       last.current = null;
       return queries.invalidateQueries();
+    },
+  });
+}
+
+/** Signs in, or signs in again after a new password. Everything loaded for the earlier user is forgotten. */
+export function useSignIn(path: "/auth/login" | "/auth/password", onDone?: () => void) {
+  const queries = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation<User, ApiError, object>({
+    mutationFn: body => api<User>(path, body),
+    onSuccess: user => {
+      queries.removeQueries({ predicate: query => query.queryKey[0] !== "/auth/me" });
+      queries.setQueryData(["/auth/me"], user);
+      if (onDone) onDone();
+      else void navigate("/", { replace: true });
     },
   });
 }

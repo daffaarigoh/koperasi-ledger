@@ -1,9 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+/** The server must have been started on an empty database with the same SAMPLE_PASSWORD. */
+const password = process.env.SAMPLE_PASSWORD ?? "";
+
 async function signIn(page: Page, name: string) {
   await page.goto("/masuk");
-  await page.getByLabel("Email").fill(`${name}@demo.test`);
-  await page.getByLabel("Kata sandi").fill("demo1234");
+  await page.getByLabel("Email").fill(`${name}@example.com`);
+  await page.getByLabel("Kata sandi", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Utama" })).toBeVisible();
 }
@@ -124,4 +127,54 @@ test("works with only a keyboard", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a new member gets an account and replaces the temporary password", async ({ page, browser }, info) => {
+  const { viewport, isMobile, hasTouch } = info.project.use;
+  const options = { viewport, isMobile, hasTouch };
+  const name = `Wulan ${Date.now()}`;
+  await signIn(page, "petugas");
+  await page.goto("/anggota");
+  await page.getByRole("button", { name: "Daftarkan anggota" }).click();
+  await page.getByLabel("Nama lengkap").fill(name);
+  await page.getByLabel("Bagian atau unit kerja").fill("Gudang");
+  await page.getByRole("button", { name: "Simpan anggota" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await page.getByRole("button", { name: "Catat setoran" }).click();
+  await page.getByRole("button", { name: "Simpan setoran" }).click();
+  await expect(page.getByRole("status")).toHaveText("Setoran Rp100.000 sudah tercatat.");
+
+  const manager = await as(browser, "manajer", options);
+  await manager.goto("/akun");
+  await fits(manager);
+  await manager.getByRole("button", { name: "Buat akun" }).click();
+  await manager.getByLabel("Peran").selectOption("MEMBER");
+  await manager.getByLabel("Cari anggota").fill(name);
+  await expect(manager.getByRole("combobox", { name: /^Anggota/ }).getByRole("option")).toHaveCount(2);
+  await manager.getByRole("combobox", { name: /^Anggota/ }).selectOption({ index: 1 });
+  await expect(manager.getByLabel("Nama", { exact: true })).toHaveValue(name);
+  const email = `wulan-${info.project.name}-${Date.now()}@example.com`;
+  await manager.getByLabel("Email").fill(email);
+  await manager.getByRole("button", { name: "Buat akun ini" }).click();
+  const temporary = (await manager.getByTestId("temporary-password").textContent())!;
+
+  const member = await (await browser.newContext(options)).newPage();
+  await member.goto("/masuk");
+  await member.getByLabel("Email").fill(email);
+  await member.getByLabel("Kata sandi", { exact: true }).fill(temporary);
+  await member.getByRole("button", { name: "Masuk", exact: true }).click();
+  await member.getByLabel("Kata sandi sementara").fill(temporary);
+  await member.getByLabel(/^Kata sandi baru/).fill("sandi-milik-wulan");
+  await member.getByLabel("Ulangi kata sandi baru").fill("sandi-milik-wulan");
+  await member.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(member.getByRole("heading", { name: "Buku tabungan" })).toBeVisible();
+  await expect(member.getByRole("cell", { name: "+100.000" })).toBeVisible();
+  await fits(member);
+
+  await manager.keyboard.press("Escape");
+  await manager.getByRole("button", { name: `Tutup akun ${name}` }).click();
+  await manager.getByRole("button", { name: "Tutup akun ini" }).click();
+  await expect(manager.getByRole("dialog")).toHaveCount(0);
+  await member.goto("/buku");
+  await expect(member.getByRole("heading", { name: "Masuk" })).toBeVisible();
 });

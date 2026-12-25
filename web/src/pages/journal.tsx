@@ -23,13 +23,13 @@ export function JournalPage() {
         </select>
       </label>
       <Loaded query={query}>{data => data.items.length === 0 ? <Empty>Tidak ada jurnal di sini.</Empty> : <>
-        <ul className="sheet">
+        <ul className="print sheet divide-y divide-line">
           {data.items.map(entry => (
-            <li key={entry.id} className="p-4 odd:bg-bar">
+            <li key={entry.id} className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold"><span className="font-mono">#{entry.id}</span> {entry.description}</p>
-                  <p className="text-sm text-muted">{day(entry.date)}{entry.member && `, ${entry.member}`}{entry.createdBy && `, dicatat ${entry.createdBy}`}{entry.loanId && <>, <Link className="text-green underline" to={`/pinjaman/${entry.loanId}`}>pinjaman #{entry.loanId}</Link></>}</p>
+                  <p className="text-sm text-muted">{day(entry.date)}{entry.member && `, ${entry.member}`}{entry.createdBy && `, dicatat ${entry.createdBy}`}{entry.loanId && <>, <Link className="link" to={`/pinjaman/${entry.loanId}`}>pinjaman #{entry.loanId}</Link></>}</p>
                 </div>
                 {entry.reversedById !== null && <span className="border border-stamp px-2 py-0.5 text-sm font-semibold text-stamp">Dibalik oleh #{entry.reversedById}</span>}
                 {reversible(entry) && <button type="button" className="button-quiet" onClick={() => setReversing(entry)} aria-label={`Balik jurnal ${entry.id}`}>Balik</button>}

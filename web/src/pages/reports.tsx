@@ -14,7 +14,7 @@ export function TrialBalancePage() {
         <div className="sheet overflow-x-auto">
           <table className="ledger">
             <thead><tr><th>Akun</th><th className="text-right">Debit</th><th className="text-right">Kredit</th></tr></thead>
-            <tbody>{data.rows.map(row => (
+            <tbody className="print">{data.rows.map(row => (
               <tr key={row.code}><th scope="row" className="font-normal"><span className="mr-3 hidden font-mono text-sm text-muted sm:inline">{row.code}</span>{row.name}</th><td className="num">{row.debit ? amount(row.debit) : ""}</td><td className="num">{row.credit ? amount(row.credit) : ""}</td></tr>
             ))}</tbody>
             <tfoot><tr><th scope="row">Total</th><td className="num">{amount(data.totalDebit)}</td><td className="num">{amount(data.totalCredit)}</td></tr></tfoot>
@@ -34,10 +34,10 @@ export function ArrearsPage() {
         <div className="sheet overflow-x-auto">
           <table className="ledger">
             <thead><tr><th>Peminjam</th><th>Jatuh tempo</th><th className="text-right">Telat</th><th className="text-right">Angsuran</th><th className="text-right">Denda</th></tr></thead>
-            <tbody>{data.map(row => (
+            <tbody className="print">{data.map(row => (
               <tr key={`${row.loanId}-${row.number}`}>
-                <td><Link to={`/pinjaman/${row.loanId}`} className="font-semibold text-green underline">{row.memberName}</Link><span className="block text-sm text-muted">Angsuran ke-{row.number}, pinjaman #{row.loanId}</span></td>
-                <td className="whitespace-nowrap">{day(row.dueOn)}</td><td className="num text-stamp">{row.daysLate} hari</td><td className="num">{amount(row.installment)}</td><td className="num">{row.penalty ? amount(row.penalty) : ""}</td>
+                <td><Link to={`/pinjaman/${row.loanId}`} className="link">{row.memberName}</Link><span className="block text-sm text-muted">Angsuran ke-{row.number}, pinjaman #{row.loanId}</span></td>
+                <td className="whitespace-nowrap">{day(row.dueOn)}</td><td className="num text-late">{row.daysLate} hari</td><td className="num">{amount(row.installment)}</td><td className="num">{row.penalty ? amount(row.penalty) : ""}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -61,9 +61,9 @@ export function AuditPage() {
   return (
     <Page title="Jejak audit" intro="Siapa melakukan apa, kapan, dan nilai sebelum serta sesudahnya. Catatan ini tidak bisa diubah.">
       <Loaded query={query}>{data => data.items.length === 0 ? <Empty>Belum ada catatan.</Empty> : <>
-        <ul className="sheet">
+        <ul className="print sheet divide-y divide-line">
           {data.items.map(row => (
-            <li key={row.id} className="grid gap-1 p-4 odd:bg-bar sm:grid-cols-[9rem_1fr] sm:gap-4">
+            <li key={row.id} className="grid gap-1 p-4 sm:grid-cols-[9rem_1fr] sm:gap-4">
               <time dateTime={row.at} className="font-mono text-sm text-muted">{time(row.at)}</time>
               <div>
                 <p><strong>{row.userName}</strong> {row.action.toLowerCase()}, {row.entity.toLowerCase()} #{row.entityId}</p>

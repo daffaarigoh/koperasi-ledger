@@ -1,3 +1,4 @@
+import "@fontsource-variable/bodoni-moda/opsz.css";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -12,6 +13,7 @@ import { Session, useUser } from "./components/session";
 import { Shell } from "./components/shell";
 import { Loaded, Page } from "./components/ui";
 import { ApiError, useApi, type Role, type User } from "./lib/api";
+import { AccountsPage } from "./pages/accounts";
 import { ApplyPage } from "./pages/apply";
 import { JournalPage } from "./pages/journal";
 import { LoanPage } from "./pages/loan";
@@ -20,6 +22,8 @@ import { LoginPage } from "./pages/login";
 import { MemberPage } from "./pages/member";
 import { MembersPage } from "./pages/members";
 import { PassbookPage } from "./pages/passbook";
+import { FirstPasswordPage, PasswordPage } from "./pages/password";
+import { SetupPage } from "./pages/setup";
 import { ArrearsPage, AuditPage, TrialBalancePage } from "./pages/reports";
 
 const queries = new QueryClient({
@@ -29,7 +33,7 @@ const queries = new QueryClient({
 function SignedIn() {
   const query = useApi<User>("/auth/me");
   if (query.error?.status === 401) return <Navigate to="/masuk" replace />;
-  return <Loaded query={query}>{user => <Session value={user}><Shell /></Session>}</Loaded>;
+  return <Loaded query={query}>{user => <Session value={user}>{user.mustChangePassword ? <FirstPasswordPage /> : <Shell />}</Session>}</Loaded>;
 }
 
 function Home() {
@@ -38,7 +42,7 @@ function Home() {
 
 /** Hides pages the role cannot use. The server decides what data it really gets. */
 function Only({ roles, children }: { roles: Role[]; children: ReactNode }) {
-  return roles.includes(useUser().role) ? children : <Page title="Bukan untuk peranmu">Halaman ini tidak tersedia untuk akunmu. <Link to="/" className="text-green underline">Kembali ke awal</Link></Page>;
+  return roles.includes(useUser().role) ? children : <Page title="Bukan untuk peranmu">Halaman ini tidak tersedia untuk akunmu. <Link to="/" className="link">Kembali ke awal</Link></Page>;
 }
 const staff: Role[] = ["OFFICER", "MANAGER", "AUDITOR"];
 const books: Role[] = ["MANAGER", "AUDITOR"];
@@ -49,6 +53,7 @@ createRoot(document.getElementById("root")!).render(
       <BrowserRouter>
         <Routes>
           <Route path="/masuk" element={<LoginPage />} />
+          <Route path="/mulai" element={<SetupPage />} />
           <Route element={<SignedIn />}>
             <Route index element={<Home />} />
             <Route path="/buku" element={<PassbookPage />} />
@@ -61,7 +66,9 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/jurnal" element={<Only roles={books}><JournalPage /></Only>} />
             <Route path="/neraca" element={<Only roles={books}><TrialBalancePage /></Only>} />
             <Route path="/audit" element={<Only roles={books}><AuditPage /></Only>} />
-            <Route path="*" element={<Page title="Halaman tidak ada">Alamat ini tidak ditemukan. <Link to="/" className="text-green underline">Kembali ke awal</Link></Page>} />
+            <Route path="/akun" element={<Only roles={["MANAGER"]}><AccountsPage /></Only>} />
+            <Route path="/sandi" element={<PasswordPage />} />
+            <Route path="*" element={<Page title="Halaman tidak ada">Alamat ini tidak ditemukan. <Link to="/" className="link">Kembali ke awal</Link></Page>} />
           </Route>
         </Routes>
       </BrowserRouter>
