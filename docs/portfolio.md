@@ -11,8 +11,8 @@
 - EN: Every transaction becomes a two-sided journal entry that can only be added. PostgreSQL itself refuses entries that do not balance or are changed. Checking and approving a loan takes two different people.
 
 **Result**
-- ID: Alur pinjaman lengkap untuk empat peran, dengan 72 tes server, termasuk 20 penarikan bersamaan yang tidak pernah membuat saldo minus.
-- EN: A complete loan flow for four roles, with 72 server tests, including 20 simultaneous withdrawals that never overdraw.
+- ID: Alur pinjaman lengkap untuk empat peran, dengan 84 tes server, termasuk 20 penarikan bersamaan yang tidak pernah membuat saldo minus.
+- EN: A complete loan flow for four roles, with 84 server tests, including 20 simultaneous withdrawals that never overdraw.
 
 **Tags:** Java, Spring Boot, React, PostgreSQL
 
@@ -29,6 +29,6 @@
 
 Branches: fails the check or is not approved → rejected with a reason. Wrong entry → the manager adds a reversal.
 
-**Screenshot:** `docs/images/pinjaman.png` (1600×900)
+**Screenshot:** `docs/images/buku.png` (1600×900)
 
-**Limits to state:** the cooperative, its members, and the money are fictional.
+**Limits to state:** the people and amounts in the pictures are sample data.

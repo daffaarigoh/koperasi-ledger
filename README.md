@@ -4,7 +4,7 @@
 
 Savings and loans for an employee cooperative, with books you can trace. Every rupiah is written as a balanced journal entry, and no single person can take a loan from request to cash.
 
-![A loan with the signatures of the officer and the manager](docs/images/pinjaman.png)
+![The passbook of a member, drawn like a banknote](docs/images/buku.png)
 
 ## The problem
 
@@ -35,15 +35,15 @@ flowchart LR
 | Role | Can do |
 |---|---|
 | Member | See savings and installments, simulate and request a loan, download a PDF statement |
-| Officer | Record deposits, withdrawals, and installments, check loans, pay out approved loans |
-| Manager | Approve or reject loans, reverse entries, read all reports |
+| Officer | Register members, record deposits, withdrawals, and installments, check loans, pay out approved loans |
+| Manager | Approve or reject loans, reverse entries, read all reports, open and close accounts |
 | Auditor | Read the journal, reports, and audit trail, without any way to change them |
 
 ## Screens
 
-| Journal | Trial balance |
+| A loan and its signatures | Trial balance |
 |---|---|
-| ![Journal](docs/images/jurnal.png) | ![Trial balance](docs/images/neraca.png) |
+| ![A loan with the stamps of the officer and the manager](docs/images/pinjaman.png) | ![Trial balance](docs/images/neraca.png) |
 
 | Loans | Passbook on a phone |
 |---|---|
@@ -59,41 +59,48 @@ cd koperasi-ledger
 docker compose up --build
 ```
 
-Open <http://127.0.0.1:8090>. The first build downloads everything and can take several minutes. The database is filled with 40 fictional members and six months of transactions.
+Open <http://127.0.0.1:8090>. The first build downloads everything and can take several minutes.
 
-| Role | Email | Password |
-|---|---|---|
-| Member | `anggota@demo.test` | `demo1234` |
-| Member without a loan | `anggota2@demo.test` | `demo1234` |
-| Officer | `petugas@demo.test` | `demo1234` |
-| Manager | `manajer@demo.test` | `demo1234` |
-| Auditor | `auditor@demo.test` | `demo1234` |
+A new installation is empty. The first page asks for the name of the cooperative, its opening cash, and the manager's account, and it works only once. After that:
 
-To start over with fresh data: `docker compose down -v`. The API description is at <http://127.0.0.1:8090/v3/api-docs>.
+1. The manager creates accounts for officers and auditors under **Akun**. Every new account gets a temporary password that must be replaced at the first sign-in.
+2. An officer registers members under **Anggota** and records their first deposit.
+3. The manager gives members an account, so they can see their passbook and request a loan.
+
+Set `POSTGRES_PASSWORD` in `.env` before the first start, and `SECURE_COOKIES=true` once the site runs over HTTPS. The API description is at <http://127.0.0.1:8090/v3/api-docs>.
 
 ## Built with
 
-Java 25, Spring Boot 4, Spring Security, PostgreSQL 18, Flyway, React 19, TypeScript, TanStack Query, and Tailwind CSS.
+Java 25, Spring Boot 4, Spring Security, PostgreSQL 18, Flyway, React 19, TypeScript, TanStack Query, NumberFlow, and Tailwind CSS. The banknote patterns are drawn from formulas, so there are no picture files behind them.
 
 The reasons behind the main choices are in [docs/keputusan.md](docs/keputusan.md) (Indonesian).
 
 ## Tests
 
-- 72 server tests against a real PostgreSQL, started by Testcontainers. They check that debit equals credit after 400 random transactions, that 20 simultaneous withdrawals never overdraw, that the same request sent 10 times at once is recorded once, and every endpoint against every role.
+- 84 server tests against a real PostgreSQL, started by Testcontainers. They check that debit equals credit after 400 random transactions, that 20 simultaneous withdrawals never overdraw, that the same request sent 10 times at once is recorded once, that the first setup works exactly once, and every endpoint against every role.
 - Installment schedules are compared with numbers worked out by hand, plus 5,000 random loans that must add up exactly.
-- 10 browser tests on phone and desktop sizes, including one loan that goes from request to paid off with three different people.
+- 13 browser tests on phone and desktop sizes, including the first setup and one loan that goes from request to paid off with three different people.
 
 ```sh
 ./mvn.sh test                 # server, with Java 25 inside Docker
 cd web && npm ci
 npm run lint && npm run typecheck && npm test
-npx playwright install chromium && npm run test:e2e   # needs the app running
+npx playwright install chromium
+npm run test:setup            # needs the app running on an empty database
+npm run test:e2e              # needs sample data, see below
+```
+
+For the browser tests, start on an empty database with a password of your own choice. This fills it with fictional people and six months of transactions. Without `SAMPLE_PASSWORD`, nothing is ever filled in.
+
+```sh
+export SAMPLE_PASSWORD=choose-your-own
+docker compose up -d --build --wait
 ```
 
 ## Limits
 
-- The cooperative, the people, and the money are fictional. The app does not move real money and does not claim to follow a specific accounting standard.
-- New members, new accounts, and password changes have no page yet.
+- The people and amounts in the pictures are sample data. The app does not move real money and does not claim to follow a specific accounting standard.
+- There is no email: a manager hands over temporary passwords in person.
 - Installments are paid in full, one at a time. Partial payments and early payoff with less interest are not supported.
 - A disbursement cannot be reversed.
 - Sessions live in memory, so a restart signs everyone out.

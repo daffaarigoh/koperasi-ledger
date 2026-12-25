@@ -63,3 +63,19 @@
 **Alasan:** cookie `HttpOnly` tidak bisa dibaca JavaScript. Dengan satu alamat, tidak perlu mengatur CORS.
 
 **Kekurangan:** sesi disimpan di memori, jadi semua orang harus login lagi saat aplikasi dimulai ulang. Untuk lebih dari satu server, sesi harus dipindah ke database atau Redis.
+
+## 9. Penyiapan pertama lewat halaman web, tanpa akun bawaan
+
+**Pilihan:** instalasi baru tidak punya akun apa pun. Halaman pertama membuat koperasi dan satu manajer, lalu tidak bisa dipakai lagi. Akun lain dibuat manajer dengan kata sandi sementara.
+
+**Alasan:** akun bawaan dengan sandi yang tertulis di dokumentasi sering lupa diganti. Tabel `cooperative` hanya bisa berisi satu baris, jadi dua permintaan bersamaan tidak bisa membuat dua manajer.
+
+**Kekurangan:** orang pertama yang membuka alamatnya menjadi manajer. Siapkan koperasinya sebelum alamat itu dibagikan.
+
+## 10. Akun yang ditutup langsung keluar
+
+**Pilihan:** setiap permintaan memeriksa di database apakah akunnya masih aktif dan kata sandinya masih sama.
+
+**Alasan:** petugas yang berhenti tidak boleh tetap bisa mencatat uang sampai sesinya habis dua jam kemudian.
+
+**Kekurangan:** satu kueri kecil tambahan per permintaan.
