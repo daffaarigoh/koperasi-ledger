@@ -20,4 +20,5 @@ server:
       secure: ${SECURE_COOKIES:false}
 management.endpoints.web.exposure.include: health
 app:
-  demo-data: ${DEMO_DATA:false}
+  # For development and tests only: fills an empty database with fictional people who all use this password.
+  sample-password: ${SAMPLE_PASSWORD:}

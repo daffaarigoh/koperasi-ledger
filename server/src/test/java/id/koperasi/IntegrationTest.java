@@ -62,8 +62,8 @@ abstract class IntegrationTest {
             : jdbc.sql("insert into members (number, name, department, joined_on) values (?, 'Tes', 'Tes', ?) returning id")
                 .params(tag, TODAY).query(Long.class).single();
         long id = jdbc.sql("insert into users (email, password_hash, name, role, member_id) values (?, 'x', 'Tes', ?, ?) returning id")
-            .params(tag + "@demo.test", role.name(), member).query(Long.class).single();
-        return new CurrentUser(id, "Tes", tag + "@demo.test", role, member, "x");
+            .params(tag + "@example.com", role.name(), member).query(Long.class).single();
+        return new CurrentUser(id, "Tes", tag + "@example.com", role, member, "x", false);
     }
 
     /** Puts enough cash in the cooperative to lend out. */

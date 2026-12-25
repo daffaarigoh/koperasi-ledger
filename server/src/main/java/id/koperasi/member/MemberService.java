@@ -1,5 +1,7 @@
 package id.koperasi.member;
 
+import id.koperasi.auth.CurrentUser;
+import id.koperasi.common.Audit;
 import id.koperasi.common.Problem;
 import id.koperasi.ledger.EntryKind;
 import id.koperasi.loan.LoanService;
@@ -7,6 +9,7 @@ import id.koperasi.loan.LoanViews.LoanRow;
 import id.koperasi.member.SavingsService.Balances;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +23,7 @@ public class MemberService {
 
     public record MemberView(MemberRow member, Balances balances, List<LoanRow> loans, List<Movement> movements) {}
 
-    public record Statement(MemberRow member, LocalDate from, LocalDate to, long opening, List<Movement> movements) {}
+    public record Statement(String cooperative, MemberRow member, LocalDate from, LocalDate to, long opening, List<Movement> movements) {}
 
     private static final String ROW = """
         select members.id, members.number, members.name, department, joined_on,
@@ -43,8 +46,10 @@ public class MemberService {
     private final JdbcClient jdbc;
     private final SavingsService savings;
     private final LoanService loans;
+    private final Audit audit;
 
-    MemberService(JdbcClient jdbc, SavingsService savings, LoanService loans) {
+    MemberService(JdbcClient jdbc, SavingsService savings, LoanService loans, Audit audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.savings = savings;
         this.loans = loans;
@@ -54,6 +59,21 @@ public class MemberService {
         var pattern = "%" + text.strip().replaceAll("([\\\\%_])", "\\\\$1") + "%";
         return jdbc.sql(ROW + "where members.name ilike :text or members.number ilike :text group by members.id order by members.number limit 100")
             .param("text", pattern).query(MemberRow.class).list();
+    }
+
+    /** Numbers continue from the highest one: A-001, A-002, and so on. */
+    @Transactional
+    public MemberRow add(CurrentUser officer, String name, String department, LocalDate on) {
+        // New members wait for each other, so two of them never get the same number.
+        jdbc.sql("select pg_advisory_xact_lock(1)").query((_, _) -> 0).list();
+        var id = jdbc.sql("""
+                insert into members (number, name, department, joined_on)
+                select 'A-' || case when next < 1000 then lpad(next::text, 3, '0') else next::text end, ?, ?, ?
+                from (select coalesce(max(substring(number from '^A-([0-9]+)$')::bigint), 0) + 1 as next from members) numbers
+                returning id""")
+            .params(name, department, on).query(Long.class).single();
+        audit.record(officer, "Menambah", "Anggota", id, null, Map.of("nama", name, "bagian", department));
+        return row(id);
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +92,8 @@ public class MemberService {
             .params(id, from).query(Long.class).single();
         var movements = jdbc.sql(MOVEMENT + "order by entry_date, entry.id")
             .param("member", id).param("from", from).param("to", to).query(Movement.class).list();
-        return new Statement(row(id), from, to, opening, movements);
+        var cooperative = jdbc.sql("select name from cooperative").query(String.class).optional().orElse("Koperasi");
+        return new Statement(cooperative, row(id), from, to, opening, movements);
     }
 
     private MemberRow row(long id) {

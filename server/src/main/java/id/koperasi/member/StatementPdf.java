@@ -22,9 +22,9 @@ import org.openpdf.text.pdf.PdfWriter;
 final class StatementPdf {
     private static final Locale INDONESIA = Locale.of("id", "ID");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", INDONESIA);
-    private static final Color GREEN = new Color(0x0B, 0x4F, 0x3F);
-    private static final Color STRIPE = new Color(0xE6, 0xF3, 0xEA);
-    private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, GREEN);
+    private static final Color PLUM = new Color(0x4A, 0x19, 0x42);
+    private static final Color STRIPE = new Color(0xF4, 0xEA, 0xF0);
+    private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, PLUM);
     private static final Font HEAD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE);
     private static final Font TEXT = FontFactory.getFont(FontFactory.HELVETICA, 9);
     private static final Font BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9);
@@ -38,7 +38,7 @@ final class StatementPdf {
             document.addTitle("Rekening koran " + statement.member().number());
             document.open();
             document.add(new Paragraph("Rekening Koran", TITLE));
-            document.add(new Paragraph("Koperasi Karyawan Sejahtera (data contoh)", TEXT));
+            document.add(new Paragraph(statement.cooperative(), TEXT));
             var details = new Paragraph("%s, %s\n%s\nPeriode %s sampai %s, dicetak %s".formatted(
                 statement.member().name(), statement.member().number(), statement.member().department(),
                 DAY.format(statement.from()), DAY.format(statement.to()), DAY.format(printedOn)), TEXT);
@@ -50,7 +50,7 @@ final class StatementPdf {
             table.setWidthPercentage(100);
             table.setHeaderRows(1);
             for (var title : new String[] {"Tanggal", "Keterangan", "Simpanan", "Pinjaman", "Saldo simpanan"}) {
-                table.addCell(cell(title, HEAD, GREEN, title.equals("Tanggal") || title.equals("Keterangan")));
+                table.addCell(cell(title, HEAD, PLUM, title.equals("Tanggal") || title.equals("Keterangan")));
             }
             var balance = statement.opening();
             row(table, Color.WHITE, BOLD, "", "Saldo awal", "", "", money(balance));

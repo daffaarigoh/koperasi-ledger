@@ -8,7 +8,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /** The signed-in user, kept in the server-side session. */
-public record CurrentUser(long id, String name, String email, Role role, Long memberId, String passwordHash) implements UserDetails {
+public record CurrentUser(long id, String name, String email, Role role, Long memberId, String passwordHash, boolean mustChangePassword) implements UserDetails {
     public boolean owns(long memberId) {
         return this.memberId != null && this.memberId == memberId;
     }
@@ -24,7 +24,8 @@ public record CurrentUser(long id, String name, String email, Role role, Long me
     }
 
     @Override public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        // Someone with a temporary password can only replace it.
+        return List.of(new SimpleGrantedAuthority(mustChangePassword ? "ROLE_NEW" : "ROLE_" + role));
     }
     @Override public String getPassword() { return passwordHash; }
     @Override public String getUsername() { return email; }

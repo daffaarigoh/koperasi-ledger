@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
-@TestPropertySource(properties = "app.demo-data=true")
-class DemoDataTest extends IntegrationTest {
+@TestPropertySource(properties = "app.sample-password=sandi-contoh")
+class SampleDataTest extends IntegrationTest {
     @Autowired ReportService reports;
 
     @Test

@@ -38,6 +38,11 @@ class AccessTest extends IntegrationTest {
         GET  | /api/members                                                | OFFICER MANAGER AUDITOR
         GET  | /api/members/0                                              | OFFICER MANAGER AUDITOR
         GET  | /api/members/0/statement.pdf?from=2027-01-01&to=2027-02-01  | OFFICER MANAGER AUDITOR
+        POST | /api/members                                                | OFFICER
+        GET  | /api/accounts                                               | MANAGER
+        POST | /api/accounts                                               | MANAGER
+        POST | /api/accounts/0/password                                    | MANAGER
+        POST | /api/accounts/0/active                                      | MANAGER
         POST | /api/members/0/deposits                                     | OFFICER
         POST | /api/members/0/withdrawals                                  | OFFICER
         GET  | /api/loans                                                  | OFFICER MANAGER AUDITOR
@@ -79,6 +84,8 @@ class AccessTest extends IntegrationTest {
         /api/loans/0/disburse      | {}                                 | OFFICER
         /api/loans/0/payments      | {"amount":5000}                    | OFFICER
         /api/journals/0/reverse    | {"reason":"Salah"}                 | MANAGER
+        /api/accounts/0/active     | {"active":true}                    | MANAGER
+        /api/accounts/0/password   | {}                                 | MANAGER
         """)
     void onlyTheRightRoleCanChangeAnything(String path, String body, String allowed) throws Exception {
         for (var role : Role.values()) {
@@ -118,7 +125,7 @@ class AccessTest extends IntegrationTest {
         var login = "{\"email\":\"" + person.email().toUpperCase() + "\",\"password\":\"%s\"}";
         var result = http.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(login.formatted("rahasia-tes")))
             .andExpect(status().isOk()).andReturn();
-        assertThat(result.getResponse().getContentAsString()).contains("OFFICER").doesNotContain("assword");
+        assertThat(result.getResponse().getContentAsString()).contains("OFFICER").doesNotContain("asswordHash", "rahasia-tes", "bcrypt");
         var session = (MockHttpSession) result.getRequest().getSession(false);
         http.perform(get("/api/auth/me").session(session)).andExpect(status().isOk());
         http.perform(post("/api/auth/logout").with(csrf()).session(session)).andExpect(status().isNoContent());

@@ -1,4 +1,4 @@
-package id.koperasi.demo;
+package id.koperasi.sample;
 
 import id.koperasi.auth.CurrentUser;
 import id.koperasi.auth.Role;
@@ -22,20 +22,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fills an empty database with fictional people and six months of activity. Everything goes through
- * the same services as real requests, so the demo data follows the same rules.
+ * For development and tests only: fills an empty database with fictional people and six months of activity.
+ * It does nothing unless SAMPLE_PASSWORD is set. Everything goes through the same services as real
+ * requests, so the sample follows the same rules.
  */
 @Component
-@ConditionalOnProperty("app.demo-data")
-class DemoData implements ApplicationRunner {
-    private static final Logger log = LoggerFactory.getLogger(DemoData.class);
+class SampleData implements ApplicationRunner {
+    private static final Logger log = LoggerFactory.getLogger(SampleData.class);
     private static final String[] FIRST = {"Raka", "Sinta", "Yoga", "Nadia", "Dimas", "Ayu", "Fajar", "Laras", "Bagas", "Maya",
         "Rizal", "Tari", "Hendra", "Wulan", "Galih", "Intan", "Arif", "Citra", "Joko", "Putri"};
     private static final String[] LAST = {"Wijaya", "Lestari", "Saputra", "Hartono", "Kirana", "Nugroho", "Siregar", "Wibowo"};
@@ -51,10 +51,12 @@ class DemoData implements ApplicationRunner {
     private final LoanService loans;
     private final Ledger ledger;
     private final LocalDate today;
+    private final String samplePassword;
     // Always the same numbers, so every fresh install looks the same.
     private final Random random = new Random(20261225);
 
-    DemoData(JdbcClient jdbc, PasswordEncoder passwords, SavingsService savings, LoanService loans, Ledger ledger, Clock clock) {
+    SampleData(JdbcClient jdbc, PasswordEncoder passwords, SavingsService savings, LoanService loans, Ledger ledger, Clock clock, @Value("${app.sample-password}") String samplePassword) {
+        this.samplePassword = samplePassword;
         this.jdbc = jdbc;
         this.passwords = passwords;
         this.savings = savings;
@@ -66,22 +68,25 @@ class DemoData implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments arguments) {
+        if (samplePassword.isBlank()) return;
+        if (samplePassword.length() < 8) throw new IllegalStateException("SAMPLE_PASSWORD needs at least 8 characters");
         if (jdbc.sql("select count(*) from users").query(Long.class).single() > 0) return;
         var start = today.minusMonths(6);
-        var password = passwords.encode("demo1234");
+        var password = passwords.encode(samplePassword);
+        jdbc.sql("insert into cooperative (name) values ('Koperasi Karyawan Mekar')").update();
 
         var members = new ArrayList<Long>();
         for (int i = 0; i < 40; i++) {
             members.add(jdbc.sql("insert into members (number, name, department, joined_on) values (?, ?, ?, ?) returning id")
                 .params("A-%03d".formatted(i + 1), FIRST[i % 20] + " " + LAST[(i * 3 + i / 20) % 8], DEPARTMENTS[i % 5], start).query(Long.class).single());
         }
-        var officer = user("petugas@demo.test", "Rina Pertiwi", Role.OFFICER, null, password);
-        var otherOfficer = user("petugas2@demo.test", name(members.get(38)), Role.OFFICER, members.get(38), password);
-        var manager = user("manajer@demo.test", name(members.get(39)), Role.MANAGER, members.get(39), password);
-        user("auditor@demo.test", "Teguh Santoso", Role.AUDITOR, null, password);
+        var officer = user("petugas@example.com", "Rina Pertiwi", Role.OFFICER, null, password);
+        var otherOfficer = user("petugas2@example.com", name(members.get(38)), Role.OFFICER, members.get(38), password);
+        var manager = user("manajer@example.com", name(members.get(39)), Role.MANAGER, members.get(39), password);
+        user("auditor@example.com", "Teguh Santoso", Role.AUDITOR, null, password);
         var borrowers = new ArrayList<CurrentUser>();
         for (int i = 0; i < 20; i++) {
-            borrowers.add(user(i == 0 ? "anggota@demo.test" : "anggota%d@demo.test".formatted(i + 1), name(members.get(i)), Role.MEMBER, members.get(i), password));
+            borrowers.add(user(i == 0 ? "anggota@example.com" : "anggota%d@example.com".formatted(i + 1), name(members.get(i)), Role.MEMBER, members.get(i), password));
         }
 
         ledger.post(new NewEntry(start, EntryKind.OPENING, "Modal awal koperasi", null, null, null, manager.id()),
@@ -140,7 +145,7 @@ class DemoData implements ApplicationRunner {
             events.remove(next);
             if (!next.on.isAfter(today)) next.action.run();
         }
-        log.info("Demo data added. Sign in with anggota@demo.test, petugas@demo.test, manajer@demo.test, or auditor@demo.test, password demo1234.");
+        log.info("Sample data added. Sign in as anggota, petugas, manajer, or auditor @example.com with your SAMPLE_PASSWORD.");
     }
 
     private static Event first(List<Event> events) {
@@ -170,6 +175,6 @@ class DemoData implements ApplicationRunner {
     private CurrentUser user(String email, String name, Role role, Long memberId, String password) {
         long id = jdbc.sql("insert into users (email, password_hash, name, role, member_id) values (?, ?, ?, ?, ?) returning id")
             .params(email, password, name, role.name(), memberId).query(Long.class).single();
-        return new CurrentUser(id, name, email, role, memberId, password);
+        return new CurrentUser(id, name, email, role, memberId, password, false);
     }
 }

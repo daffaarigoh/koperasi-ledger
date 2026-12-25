@@ -9,6 +9,7 @@ import id.koperasi.member.SavingsService.Receipt;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Clock;
@@ -39,6 +40,10 @@ class MemberController {
     record WithdrawalBody(
         @Min(value = 1000, message = "Penarikan minimal Rp1.000.") @Max(value = 1_000_000_000, message = "Jumlah terlalu besar.") long amount) {}
 
+    record NewMemberBody(
+        @NotBlank(message = "Isi nama anggota.") @Size(max = 80) String name,
+        @NotBlank(message = "Isi bagian atau unit kerjanya.") @Size(max = 60) String department) {}
+
     private final MemberService members;
     private final SavingsService savings;
     private final Idempotency idempotency;
@@ -65,6 +70,12 @@ class MemberController {
     @Allow.Staff @GetMapping("/members")
     List<MemberRow> search(@RequestParam(defaultValue = "") @Size(max = 80) String q) {
         return members.search(q);
+    }
+
+    @Allow.Officer @PostMapping("/members")
+    MemberRow add(@AuthenticationPrincipal CurrentUser user, @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody NewMemberBody body) {
+        return idempotency.once(user, key, List.of("member", body), MemberRow.class,
+            () -> members.add(user, body.name.strip(), body.department.strip(), today()));
     }
 
     @Allow.Staff @GetMapping("/members/{id}")

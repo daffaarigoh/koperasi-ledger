@@ -20,7 +20,8 @@ services:
       DATABASE_URL: jdbc:postgresql://db:5432/koperasi
       DATABASE_USER: koperasi
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-koperasi}
-      DEMO_DATA: ${DEMO_DATA:-true}
+      # For development and tests only. See "Tests" in the README.
+      SAMPLE_PASSWORD: ${SAMPLE_PASSWORD:-}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
     ports: ["127.0.0.1:8090:8090"]
     healthcheck:
