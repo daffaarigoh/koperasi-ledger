@@ -1,0 +1,32 @@
+name: koperasi-ledger
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: koperasi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-koperasi}
+      POSTGRES_DB: koperasi
+    ports: ["127.0.0.1:5450:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U koperasi"]
+      interval: 3s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/koperasi
+      DATABASE_USER: koperasi
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-koperasi}
+      DEMO_DATA: ${DEMO_DATA:-true}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+    ports: ["127.0.0.1:8090:8090"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/actuator/health || exit 1"]
+      interval: 5s
+      start_period: 60s
+      retries: 12
+volumes:
+  db:
